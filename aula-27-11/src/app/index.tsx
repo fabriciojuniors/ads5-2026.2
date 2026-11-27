@@ -1,3 +1,4 @@
+import { useCarros } from '@/hooks/useCarros';
 import { useState } from 'react';
 import {
   Alert,
@@ -23,6 +24,7 @@ export interface Carro {
 
 export default function CarrosScreen() {
   const [carros, setCarros] = useState<Carro[]>([]);
+  const { criar } = useCarros()
 
   // Estados do formulário
   const [modelo, setModelo] = useState('');
@@ -31,14 +33,13 @@ export default function CarrosScreen() {
   const [valorMedio, setValorMedio] = useState('');
   const [urlImagem, setUrlImagem] = useState('');
 
-  function handleCadastrar() {
+  async function handleCadastrar() {
     if (!modelo.trim() || !marca.trim() || !ano.trim() || !valorMedio.trim()) {
       Alert.alert('Atenção', 'Preencha todos os campos obrigatórios.');
       return;
     }
 
-    const novoCarro: Carro = {
-      id: Date.now(), // No SQLite, o id virá do AUTOINCREMENT
+    const novoCarro = {
       modelo: modelo.trim(),
       marca: marca.trim(),
       ano: Number(ano),
@@ -47,7 +48,7 @@ export default function CarrosScreen() {
     };
 
     // TODO (SQLite): Substituir pelo INSERT INTO carros (...) e recarregar com SELECT
-    setCarros((prev) => [novoCarro, ...prev]);
+    await criar(novoCarro)
 
     // Limpa os campos
     setModelo('');
