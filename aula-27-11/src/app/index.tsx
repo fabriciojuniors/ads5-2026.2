@@ -1,5 +1,5 @@
 import { useCarros } from '@/hooks/useCarros';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -18,13 +18,13 @@ export interface Carro {
   modelo: string;
   marca: string;
   ano: number;
-  valor_medio: number;
-  url_imagem: string;
+  preco: number;
+  imagem_url: string;
 }
 
 export default function CarrosScreen() {
   const [carros, setCarros] = useState<Carro[]>([]);
-  const { criar } = useCarros()
+  const { criar, carregar, excluir } = useCarros()
 
   // Estados do formulário
   const [modelo, setModelo] = useState('');
@@ -32,6 +32,11 @@ export default function CarrosScreen() {
   const [ano, setAno] = useState('');
   const [valorMedio, setValorMedio] = useState('');
   const [urlImagem, setUrlImagem] = useState('');
+
+  async function carregarCarros() {
+    const carrosSalvos =  await carregar();
+    setCarros(carrosSalvos);
+  }
 
   async function handleCadastrar() {
     if (!modelo.trim() || !marca.trim() || !ano.trim() || !valorMedio.trim()) {
@@ -43,12 +48,13 @@ export default function CarrosScreen() {
       modelo: modelo.trim(),
       marca: marca.trim(),
       ano: Number(ano),
-      valor_medio: Number(valorMedio.replace(',', '.')),
-      url_imagem: urlImagem.trim(),
+      preco: Number(valorMedio.replace(',', '.')),
+      imagem_url: urlImagem.trim(),
     };
 
     // TODO (SQLite): Substituir pelo INSERT INTO carros (...) e recarregar com SELECT
     await criar(novoCarro)
+    await carregarCarros()
 
     // Limpa os campos
     setModelo('');
@@ -58,9 +64,10 @@ export default function CarrosScreen() {
     setUrlImagem('');
   }
 
-  function handleExcluir(id: number) {
+  async function handleExcluir(id: number) {
     // TODO (SQLite): Substituir pelo DELETE FROM carros WHERE id = ?
-    setCarros((prev) => prev.filter((item) => item.id !== id));
+    await excluir(id);
+    await carregarCarros()
   }
 
   function formatarMoeda(valor: number) {
@@ -69,6 +76,10 @@ export default function CarrosScreen() {
       currency: 'BRL',
     });
   }
+  
+  useEffect(() => {
+    carregarCarros()
+  }, [])
 
   return (
     <KeyboardAvoidingView
@@ -138,9 +149,9 @@ export default function CarrosScreen() {
         }
         renderItem={({ item }) => (
           <View style={styles.card}>
-            {item.url_imagem ? (
+            {item.imagem_url ? (
               <Image
-                source={{ uri: item.url_imagem }}
+                source={{ uri: item.imagem_url }}
                 style={styles.imagem}
                 resizeMode="cover"
               />
@@ -155,7 +166,7 @@ export default function CarrosScreen() {
               <Text style={styles.detalhes}>
                 {item.marca} • {item.ano}
               </Text>
-              <Text style={styles.valor}>{formatarMoeda(item.valor_medio)}</Text>
+              <Text style={styles.valor}>{formatarMoeda(item.preco)}</Text>
             </View>
 
             <TouchableOpacity

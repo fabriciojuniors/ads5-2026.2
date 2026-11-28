@@ -10,11 +10,25 @@ export function useCarros() {
             VALUES (?,?,?,?,?);
         `);
 
-        await ps.executeAsync([carro.modelo, carro.marca, 
-            carro.ano, carro.valor_medio, carro.url_imagem]);
+        await ps.executeAsync([carro.modelo, carro.marca,
+        carro.ano, carro.preco, carro.imagem_url]);
+    }
+
+    const excluir = async (id: number) => {
+        const ps = await db.prepareAsync(`
+            DELETE FROM carros WHERE id = ?
+        `);
+
+        await ps.executeAsync(id);
+    }
+
+    const carregar = async () => {
+        return await db.getAllAsync<Carro>("SELECT * FROM carros;")
     }
 
     return {
-        criar
+        criar,
+        excluir,
+        carregar
     }
 }
